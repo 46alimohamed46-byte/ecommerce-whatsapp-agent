@@ -1,0 +1,7 @@
+fastapi==0.168.3
+uvicorn==0.58.0
+SQLAlchemy==2.1.10
+requests==2.34.2
+python-dotenv==1.2.4
+google-genai==2.34.0
+neonize==0.12.4
