@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodeMZ | Store demo</title>
+<style>
+:root{color-scheme:dark;--ink:#f4efe3;--muted:#b8aea0;--gold:#e9c66f;--line:#3d3528;--panel:#191712}*{box-sizing:border-box}body{margin:0;background:#10100e;color:var(--ink);font:16px system-ui,sans-serif}main{max-width:960px;margin:0 auto;padding:48px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.eyebrow{color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px}h1{font-size:clamp(32px,6vw,58px);margin:6px 0;letter-spacing:-.04em}.sub,#status{color:var(--muted)}button{background:var(--gold);color:#14110a;border:0;border-radius:9px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible{outline:2px solid white;outline-offset:4px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:22px}.table-wrap{overflow:auto}table{border-collapse:collapse;text-align:left;width:100%;font-variant-numeric:tabular-nums}th,td{padding:13px 10px;border-bottom:1px solid var(--line)}th{color:var(--gold)}tr:last-child td{border:0}.delta{color:var(--gold);font-weight:700}#status{min-height:24px;margin-bottom:0}.quiet{font-size:13px;color:var(--muted)}
+</style></head>
+<body><main><header><div><div class="eyebrow">CodeMZ capstone / live local store</div><h1>Inventory</h1><div class="sub">Watch stock update after a WhatsApp demo order.</div></div><button id="refresh" type="button">Refresh stock</button></header>
+<section class="panel" aria-label="Current stock"><div class="table-wrap"><table><thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">In stock</th><th scope="col">Since page opened</th></tr></thead><tbody id="rows"></tbody></table></div><p id="status" role="status"></p></section>
+<p class="quiet">Live values from the local FastAPI / SQLite store. No account or order details are shown.</p>
+</main><script>
+const rows=document.getElementById('rows'), status=document.getElementById('status'), button=document.getElementById('refresh');let baseline=null;
+const price=new Intl.NumberFormat('en-EG',{style:'currency',currency:'EGP'});
+async function load(){button.disabled=true;status.textContent='Loading live stock...';try{
+ const res=await fetch('/products',{cache:'no-store'});if(!res.ok) throw new Error('unavailable');
+ const products=await res.json();if(!baseline)baseline=new Map(products.map(p=>[p.id,p.stock]));
+ rows.replaceChildren();
+ for(const p of products){const tr=document.createElement('tr');const d=p.stock-(baseline.get(p.id)??p.stock);
+  for(const [i,val] of [p.name,price.format(p.price),p.stock,d===0?'0':(d>0?'+':'')+d].entries()){
+   const td=document.createElement('td');td.textContent=val;if(i===3&&d!==0)td.className='delta';tr.append(td);}
+  rows.append(tr);}
+ status.textContent='Updated '+new Date().toLocaleTimeString()+' | '+products.length+' products';
+ }catch{status.textContent='Could not reach the local store. Start the backend and try again.';}finally{button.disabled=false;}}
+button.addEventListener('click',load);load();
+</script></body></html>
